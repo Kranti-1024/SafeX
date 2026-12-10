@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeX - Local File Encryption</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/zxcvbn/4.4.2/zxcvbn.js" integrity="sha384-jhGcGHNZytnBnH1wbEM3KxJYyRDy9Q0QLKjE65xk+aMqXFCdvFuYIjzMWAAWBBtR" crossorigin="anonymous" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" defer></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js" integrity="sha384-PMNj1TmCgXfW24/rfIyxYSAWwj2mffkMfguUWv08iNFcy0kTC0JN7E/tE+pJ7+fa" crossorigin="anonymous" defer></script>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+</head>
+<body>
+    <div class="layout-wrapper" style="display: flex; flex-direction: row; gap: 2rem; align-items: center; justify-content: center; max-width: 1200px; margin: 0 auto; width: 100%; box-sizing: border-box; flex-wrap: wrap;">
+        <div class="app-container" style="flex: 1; min-width: 300px; max-width: 600px;">
+        <header class="app-header">
+            <div class="title-area" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="url(#blue-glow)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 12px rgba(37, 99, 235, 0.7));">
+                    <defs>
+                        <linearGradient id="blue-glow" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#38bdf8" />
+                            <stop offset="100%" stop-color="#1d4ed8" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <circle cx="12" cy="12" r="4" stroke-dasharray="2 2"></circle>
+                    <path d="M12 8v2"></path>
+                    <path d="M12 14v2"></path>
+                </svg>
+                <h1 class="animated-gradient-text" style="margin-bottom: 0; font-size: 2rem; letter-spacing: -0.05em;">SafeX</h1>
+                <span class="badge" title="All processing happens locally in your browser. No data is sent to any server.">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    Local-Only Security
+                </span>
+            </div>
+            <button id="theme-toggle" class="icon-btn" aria-label="Toggle Theme">
+                <svg id="theme-icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                <svg id="theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display: none;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            </button>
+        </header>
+
+        <main class="main-content">
+            <nav class="tabs">
+                <button class="tab-btn active" data-target="encrypt-view">Encrypt</button>
+                <button class="tab-btn" data-target="decrypt-view">Decrypt</button>
+                <button class="tab-btn" data-target="p2p-view">Live P2P</button>
+            </nav>
+
+            <div class="view-container">
+                <!-- Encrypt View -->
+                <div id="encrypt-view" class="view active">
+                    <div class="drop-zone" id="encrypt-drop-zone">
+                        <input type="file" id="encrypt-file-input" class="file-input" multiple>
+                        <div class="drop-zone-content">
+                            <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 4px 12px rgba(37, 99, 235, 0.4)); margin-bottom: 0.5rem;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                            <p>Drag & drop a file here, or <span>browse</span></p>
+                        </div>
+                    </div>
+                    
+                    <div id="encrypt-file-info" class="file-info hidden">
+                        <span class="file-name"></span>
+                        <span class="file-size"></span>
+                        <button class="icon-btn clear-file" id="encrypt-clear-file" title="Clear file">✕</button>
+                    </div>
+
+                    <div class="form-group mt-4">
+                        <label for="encrypt-passphrase">Passphrase</label>
+                        <div class="input-group">
+                            <input type="password" id="encrypt-passphrase" placeholder="Minimum 8 characters">
+                            <button id="toggle-encrypt-visibility" class="icon-btn" title="Toggle visibility">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            </button>
+                            <button id="generate-passphrase" class="btn btn-secondary" style="margin-left: 0.5rem; padding: 0.5rem 1rem;">Generate</button>
+                        </div>
+                        <div class="password-meter-container">
+                            <div class="password-meter-fill" id="zxcvbn-bar"></div>
+                        </div>
+                        <div class="password-feedback">
+                            <span id="zxcvbn-feedback"></span>
+                            <span id="zxcvbn-text">Very Weak</span>
+                        </div>
+                    </div>
+
+                    <div class="advanced-settings-toggle">
+                        <button id="toggle-advanced" class="text-btn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            Advanced Encryption Profile
+                        </button>
+                    </div>
+                    
+                    <div id="advanced-settings" class="advanced-settings hidden">
+                        <div class="form-row">
+                            <div class="form-group half">
+                                <label for="kdf-iterations">PBKDF2 Iterations <span class="info-icon" data-info="kdf">?</span></label>
+                                <select id="kdf-iterations">
+                                    <option value="100000">100,000 (Fast)</option>
+                                    <option value="390000" selected>390,000 (Standard - OWASP)</option>
+                                    <option value="600000">600,000 (High Security)</option>
+                                </select>
+                            </div>
+                            <div class="form-group half">
+                                <label for="aes-key-length">AES Key Length <span class="info-icon" data-info="aes">?</span></label>
+                                <select id="aes-key-length" class="input-group" style="width: 100%; padding: 0.5rem; background: transparent; border: 1px solid rgba(255,255,255,0.2); color: inherit; border-radius: 4px;">
+                                    <option value="256" style="color: black;">256-bit (Maximum Security)</option>
+                                    <option value="128" style="color: black;">128-bit (Standard Security)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label for="expiration-select">Tamper-Evident Expiry (App-Enforced)</label>
+                            <select id="expiration-select" class="input-group" style="width: 100%; padding: 0.5rem; background: transparent; border: 1px solid rgba(255,255,255,0.2); color: inherit; border-radius: 4px;">
+                                <option value="0" style="color: black;">Never (Keep Forever)</option>
+                                <option value="1" style="color: black;">1 Hour</option>
+                                <option value="24" style="color: black;">24 Hours</option>
+                                <option value="168" style="color: black;">7 Days</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button id="btn-encrypt" class="btn primary full-width mt-4" disabled>Encrypt & Download .bin</button>
+                </div>
+
+                <!-- Decrypt View -->
+                <div id="decrypt-view" class="view">
+                    <div class="drop-zone" id="decrypt-drop-zone">
+                        <input type="file" id="decrypt-file-input" class="file-input" accept=".bin">
+                        <div class="drop-zone-content">
+                            <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 4px 12px rgba(37, 99, 235, 0.4)); margin-bottom: 0.5rem;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                            <p>Drag & drop a .bin package here, or <span>browse</span></p>
+                        </div>
+                    </div>
+
+                    <div id="decrypt-metadata" class="metadata-panel hidden mt-4">
+                        <h3>Package Metadata</h3>
+                        <div class="metadata-grid">
+                            <span class="meta-label">Original File:</span>
+                            <span class="meta-value" id="meta-filename">-</span>
+                            <span class="meta-label">File Size:</span>
+                            <span class="meta-value" id="meta-size">-</span>
+                            <span class="meta-label">Created:</span>
+                            <span class="meta-value" id="meta-date">-</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group mt-4">
+                        <label for="decrypt-passphrase">Passphrase</label>
+                        <div class="input-group">
+                            <input type="password" id="decrypt-passphrase" placeholder="Enter package passphrase">
+                            <button id="toggle-decrypt-visibility" class="icon-btn" type="button" aria-label="Toggle password visibility">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button id="btn-decrypt" class="btn primary full-width mt-4" disabled>Decrypt & Extract</button>
+                </div>
+
+                <!-- P2P View -->
+                <div id="p2p-view" class="view">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                        <button id="p2p-mode-send" class="btn primary flex-1" style="flex: 1;">Send File</button>
+                        <button id="p2p-mode-recv" class="btn secondary flex-1" style="flex: 1;">Receive File</button>
+                    </div>
+
+                    <!-- Sender UI -->
+                    <div id="p2p-sender-ui" class="">
+                        <p style="margin-bottom: 0.5rem; text-align: center;">Your Transfer ID:</p>
+                        <div class="input-group" style="margin-bottom: 1rem;">
+                            <input type="text" id="p2p-my-id" readonly style="font-size: 2rem; text-align: center; font-family: monospace; letter-spacing: 4px;">
+                        </div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center;">Give this ID to the receiver. Waiting for connection... (Uses PeerJS signaling server; file payload is encrypted.)</p>
+                        <div id="p2p-send-controls" class="hidden" style="margin-top: 1rem;">
+                            <div class="drop-zone" id="p2p-drop-zone" style="min-height: 100px; padding: 1.5rem;">
+                                <input type="file" id="p2p-file-input" class="file-input" multiple>
+                                <div class="drop-zone-content">
+                                    <p>Connected! Drag & drop files to send.</p>
+                                </div>
+                            </div>
+                            <div id="p2p-send-info" class="file-info hidden" style="margin-top: 1rem;">
+                                <div><div class="file-name"></div><div class="file-size"></div></div>
+                            </div>
+                            <div class="input-group" style="margin-top: 1rem;">
+                                <input type="password" id="p2p-passphrase" placeholder="Passphrase to Encrypt">
+                                <button id="p2p-send-btn" class="btn primary" disabled>Encrypt & Send Live</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Receiver UI -->
+                    <div id="p2p-receiver-ui" class="hidden">
+                        <div class="input-group" style="margin-bottom: 1rem;">
+                            <input type="text" id="p2p-target-id" placeholder="Enter Sender's ID" style="font-size: 1.5rem; text-align: center; font-family: monospace; letter-spacing: 4px;">
+                            <button id="p2p-connect-btn" class="btn primary">Connect</button>
+                        </div>
+                        <div id="p2p-recv-controls" class="hidden" style="margin-top: 1rem; text-align: center;">
+                            <p style="color: var(--success); font-weight: 500;">Connected! Waiting for file transfer...</p>
+                            
+                            <div id="p2p-recv-blob-ui" class="hidden" style="margin-top: 1.5rem; background: rgba(0,0,0,0.15); padding: 1.5rem; border-radius: 8px;">
+                                <p style="font-weight: 500; margin-bottom: 1rem;">Incoming Encrypted File Received!</p>
+                                <div class="input-group">
+                                    <input type="password" id="p2p-recv-passphrase" placeholder="Decryption Passphrase">
+                                    <button id="p2p-decrypt-btn" class="btn primary" disabled>Decrypt & Save</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Progress & Actions -->
+            <div class="status-panel">
+                <div class="progress-container hidden" id="progress-container">
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="progress-bar"></div>
+                    </div>
+                </div>
+                
+                <div class="success-actions hidden" id="success-actions">
+                    <span class="success-text" id="success-text">Operation complete!</span>
+                    <div class="success-buttons">
+                        <button id="btn-download" class="btn primary">Download</button>
+                        <button id="btn-share" class="btn secondary">Share</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div> <!-- /app-container -->
+
+    <!-- Right Side Panel for QR Code -->
+    <div class="side-panel hidden" id="qr-side-panel" style="flex: 0 0 300px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); display: flex; justify-content: center; align-items: center; padding: 1rem;">
+        <div id="side-qrcode-container" style="background: white; padding: 1rem; border-radius: 8px;"></div>
+    </div>
+
+    </div> <!-- /layout-wrapper -->
+    
+    <!-- Info Modal -->
+    <div class="modal-overlay" id="info-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Info</h3>
+                <button class="modal-close" id="modal-close">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script src="crypto.js"></script>
+    <script src="p2p.js"></script>
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(err => console.error('SW reg failed', err));
+            });
+        }
+    </script>
+</body>
+</html>
